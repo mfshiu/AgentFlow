@@ -178,7 +178,7 @@ def _on_connect(self):
 
 Observations:
 - `_connected_once` guard means **any subsequent broker connect (after a reconnect) will do nothing**: no re-subscribe, no re-register with parents (Risk R-03).
-- The dynamic `setattr` (lines 515–517) will replace `self.on_activate`, `self.on_connected`, `self.on_message`, `self.on_children_message`, `self.on_parents_message`, `self.on_register_child`, `self.on_register_parent` with whatever the config holds for their `EventHandler.*` keys — including `None` (Risk R-11).
+- The dynamic `setattr` (lines 515–517) will replace `self.on_activate`, `self.on_connected`, `self.on_message`, `self.on_children_message`, `self.on_parents_message`, `self.on_register_child`, `self.on_register_parent` with whatever the config holds for their `EventHandler.*` keys — including `None` (Risk R-11). *Since issue #67 (2026-12-30), `_on_connect` no longer does this: `_configure_event_handlers` installs the configured hooks after `on_activating()` and before the broker is created, and `None` counts as absent.*
 - The final `handle_connected` thread has an unexplained `time.sleep(1)` before firing `on_connected` (Risk R-24). This is likely to mask a subscribe race, but there is no comment stating that.
 
 ---

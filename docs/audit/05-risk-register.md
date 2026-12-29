@@ -1092,19 +1092,24 @@ Signature and return type unchanged; **never-raise preserved** — the diagnosti
 
 ## R-11 — Dynamic `setattr` in `_on_connect` can overwrite methods with `None`
 
+- **Status**: **RESOLVED** (2026-12-30, issue #67, PR #114). `_on_connect` no longer touches the hooks:
+  - `Agent._configure_event_handlers` installs them during activation, after `on_activating()` and before the broker is created, so it does not depend on the broker type.
+  - Each hook is looked up by enum member, qualified name, then name. `None` counts as absent, and only configured hooks are set.
+  - A value that is not callable makes activation fail with a `TypeError`.
+  - **Verification:** `tests/unit/core/test_agent_event_handler_config.py`.
 - **Severity**: Medium
 - **Category**: Correctness
-- **File / Function / Line**: `src/agentflow/core/agent.py:515–517` in `_on_connect`
-- **Evidence**:
+- **File / Function / Line** (historical): `src/agentflow/core/agent.py:515–517` in `_on_connect`
+- **Evidence** (historical):
   ```python
   for event in EventHandler:
       attr_name = str(event).lower()[len('EventHandler.'):]
       setattr(self, attr_name, self.get_config(str(event), getattr(self, attr_name, None)))
   ```
-- **Trigger**: User passes an `EventHandler.*` key with a `None` value in config.
-- **Impact**: The corresponding method (e.g. `on_activate`, `on_message`) becomes `None`; subsequent invocation raises `TypeError: 'NoneType' object is not callable`.
+- **Trigger** (historical): User passes an `EventHandler.*` key with a `None` value in config.
+- **Impact** (historical): The corresponding method (e.g. `on_activate`, `on_message`) becomes `None`; subsequent invocation raises `TypeError: 'NoneType' object is not callable`.
 - **Confidence**: Medium
-- **Recommended verification test**: `Agent(config={EventHandler.ON_ACTIVATE: None}).start()` and observe.
+- **Recommended verification test** (was): `Agent(config={EventHandler.ON_ACTIVATE: None}).start()` and observe.
 
 ---
 
@@ -1708,7 +1713,7 @@ Fixing these would require a similar lock + accessor policy for `Agent._notify_c
 | R-05 | High | Medium | **Resolved 2026-07-26 (RFC-003)** | Suspected reply loop |
 | R-06 | High | High | **Partially Resolved 2026-07-28 (RFC-008)** — R-06.1 pickle / R-06.2 unbounded join / R-06.4 parent-child contract done; R-06.3 heartbeat + child-exception IPC still Open | Process-mode pickling + ProcessWorker lifecycle |
 | R-07 | High | Medium | Open | BaseException handlers |
-| R-11 | Medium | Medium | Open | `_on_connect` `setattr(...None...)` overwrites methods |
+| R-11 | Medium | Medium | **Resolved 2026-12-30 (#67)**: hooks installed before the broker is created; `None` counts as absent | `_on_connect` `setattr(...None...)` overwrites methods |
 | R-13 | Medium | High | **Resolved 2026-07-26 (RFC-002)** | publish result discarded |
 | R-14 | Medium | Medium | **Resolved 2026-10-13** — `__topic_handlers` (RFC-007); `_children` / `_parents` locked writes (#6 / #13), copy-on-write and contained hooks (#57) | Shared dicts without locks |
 | R-15 | Medium | High | Open | `ConfigName` referenced but missing |
