@@ -197,8 +197,6 @@ def test_pickle_raises_TypeError_naming_topic_for_lambda_handler():
     assert 'on_activate' in msg.lower()
 
 
-@pytest.mark.xfail(strict=True, reason='#67: the message points at on_activate, '
-                   'which runs after the configured hooks are installed')
 def test_pickle_raises_TypeError_with_helpful_message_for_lambda_in_config():
     """RFC-008 §A: config validation raises TypeError with a helpful
     message when a lambda / closure sneaks into agent.config. It must
