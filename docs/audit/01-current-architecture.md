@@ -186,6 +186,8 @@ for event in EventHandler:
 
 Consequence: any value under an `EventHandler.*` key is bound as a method-shaped attribute. This includes `None`, which would replace the default method.
 
+*Since issue #67 (2026-12-30), `_configure_event_handlers` does this during activation, after `on_activating()` and before the broker is created. The key may be the enum member, its qualified name or its name; `None` counts as absent, and a value that is not callable makes activation fail with a `TypeError`.*
+
 ---
 
 ## 1.6 What is NOT in the code

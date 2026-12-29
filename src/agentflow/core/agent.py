@@ -517,7 +517,7 @@ class Agent(BrokerNotifier):
                 f"Agent.config contains non-picklable content and cannot "
                 f"be shipped to a spawned child process: {ex}. Move "
                 f"non-picklable configuration (closures, lambdas, live "
-                f"objects) into on_activate() so it is created inside "
+                f"objects) into on_activating() so it is created inside "
                 f"the child."
             ) from ex
 

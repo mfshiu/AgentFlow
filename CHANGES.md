@@ -31,7 +31,10 @@ coming from 2025.5.24, also read the notes under 2025.8.22.1933. Numbers such as
 ### Fixed
 
 - `agentflow.logistic.logistic` can be imported; it imported a top-level `agent` module (#41).
-- Agent startup accepts `EventHandler` enum keys and both qualified and short string names for callbacks, including with EmptyBroker. `None` leaves a hook at its default unless another alias provides a callback. Non-callable values raise `TypeError` before the broker starts (#67).
+- `EventHandler` callbacks in an agent's config are installed whichever form the key takes: the enum member, its qualified name (`'EventHandler.ON_ACTIVATE'`) or its name (`'ON_ACTIVATE'`), looked up in that order. `None` counts as absent. They are installed before the broker is created, so `ON_ACTIVATE` also runs with EmptyBroker; EmptyBroker never connects or delivers a message, so the other callbacks do not (#67).
+  A value that is not callable makes activation fail with a `TypeError` before the broker is created. `start()` itself does not raise: in thread mode the error is logged, in process mode the child prints it and exits with code 1.
+  Migration: enum keys were silently ignored since 2025.8.22.1933, so callbacks configured that way run again. Check that they are still wanted.
+- The error for a config that cannot be pickled in process mode says to create such values in `on_activating()`. It named `on_activate()`, which runs after the callbacks are installed (#67).
 
 ### Packaging
 

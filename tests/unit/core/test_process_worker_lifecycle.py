@@ -199,13 +199,15 @@ def test_pickle_raises_TypeError_naming_topic_for_lambda_handler():
 
 def test_pickle_raises_TypeError_with_helpful_message_for_lambda_in_config():
     """RFC-008 §A: config validation raises TypeError with a helpful
-    message when a lambda / closure sneaks into agent.config."""
+    message when a lambda / closure sneaks into agent.config. It must
+    point at on_activating(): the config is read right after that hook,
+    so a callback added in on_activate() is never installed (#67)."""
     agent = Agent(name='lambda-cfg', agent_config={'cb': lambda: None})
     with pytest.raises(TypeError) as exc_info:
         pickle.dumps(agent)
     msg = str(exc_info.value)
     assert 'Agent.config' in msg
-    assert 'on_activate' in msg.lower()
+    assert 'on_activating()' in msg
 
 
 def test_pickle_of_agent_with_all_module_level_handlers_succeeds():
