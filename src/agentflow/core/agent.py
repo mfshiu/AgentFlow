@@ -321,7 +321,14 @@ class Agent(BrokerNotifier):
         (locks, clients) in on_activating(), which runs there.
 
     start() without an explicit CONCURRENCY_TYPE uses 'process' and warns
-    (FutureWarning) that the default will become 'thread'."""
+    (FutureWarning) that the default will become 'thread'.
+
+    Configure callbacks with an EventHandler member, its qualified name
+    (e.g. 'EventHandler.ON_ACTIVATE') or its name ('ON_ACTIVATE'), in that
+    order. A None value is treated as absent. Callbacks are installed
+    after on_activating() and before the broker starts. In process mode,
+    configure module-level functions before spawning or create local
+    callbacks inside on_activating()."""
 
     def __init__(self, name:str, agent_config: Optional[dict] = None):
         # Issue #75: None, not a mutable default shared by every Agent.
@@ -1137,6 +1144,21 @@ class Agent(BrokerNotifier):
         self.interval_seconds = 0
 
 
+    def _configure_event_handlers(self):
+        handlers = {}
+        for event in EventHandler:
+            for key in (event, str(event), event.name):
+                handler = self.config.get(key)
+                if handler is None:
+                    continue
+                if not callable(handler):
+                    raise TypeError(f"Agent config {key!r} must be callable")
+                handlers[event.name.lower()] = handler
+                break
+        for name, handler in handlers.items():
+            setattr(self, name, handler)
+
+
     def __activating(self):
         self.__data = {}
         self.__data_lock = threading.Lock()
@@ -1144,6 +1166,8 @@ class Agent(BrokerNotifier):
 
         self.on_activating()
         self.__call_legacy_on_begining()
+        # Preserve hooks that on_activating() configures inside the worker.
+        self._configure_event_handlers()
 
         # Create broker with retry
         broker_config_all = self.get_config("broker", {'broker_type': BrokerType.Empty})
@@ -2034,10 +2058,6 @@ class Agent(BrokerNotifier):
             return
         self._connected_once = True
         logger.info(self.M("Connected to the broker."))
-
-        for event in EventHandler:
-            attr_name = str(event).lower()[len('EventHandler.'):]
-            setattr(self, attr_name, self.get_config(str(event), getattr(self, attr_name, None)))
 
         self.subscribe(f'to_parent.{self.name}', topic_handler=self._handle_children, qos=_CONTROL_QOS)  # All the parents were notified by the children.
         self.subscribe(f'{self.agent_id}.to_parent.{self.name}', topic_handler=self._handle_children, qos=_CONTROL_QOS)  # I was the only parent notified by a child.

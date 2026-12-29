@@ -31,6 +31,7 @@ coming from 2025.5.24, also read the notes under 2025.8.22.1933. Numbers such as
 ### Fixed
 
 - `agentflow.logistic.logistic` can be imported; it imported a top-level `agent` module (#41).
+- Agent startup accepts `EventHandler` enum keys and both qualified and short string names for callbacks, including with EmptyBroker. `None` leaves a hook at its default unless another alias provides a callback. Non-callable values raise `TypeError` before the broker starts (#67).
 
 ### Packaging
 
