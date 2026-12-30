@@ -338,7 +338,8 @@ def test_C15_C19_wedged_activate_stop_TIMEOUT_still_blocks_interpreter():
 def test_C20_wedged_activate_requires_parent_kill():
     """Companion to C.15: verify parent's terminate/kill actually
     reclaims the wedged child."""
-    res = _run_case("wedged_activate_stop_returns_False", timeout=0.5)
+    # Allow for interpreter startup and stop(0.3) before READY, as in C.15.
+    res = _run_case("wedged_activate_stop_returns_False", timeout=1.5)
     _assert_ready(res)
     assert res.exited is False
     # Parent's finally in _run_case did terminate/kill; if we get
